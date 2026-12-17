@@ -22,7 +22,7 @@ flowchart LR
         Router["Routeur DHCP"]
         Pi["Raspberry Pi kazi - Pi-hole, Tailscale, systemd, ntfy"]
         Kali["Kali Linux - Labs et CTF"]
-        Mac["MacBook - Dev et SSH"]
+        Mac["MacBook - Dev, notes et SSH"]
         iPhone["iPhone - Mobile et tests"]
         PS5["PlayStation 5 - Jeu"]
     end
@@ -40,6 +40,7 @@ flowchart LR
     Kali -->|VPN lab| HTB
     Pi -->|Alertes via env| NTFY["ntfy.sh"]
 ```
+
 ---
 
 ## Inventaire des équipements & rôles
@@ -47,10 +48,10 @@ flowchart LR
 | Appareil | Rôle principal | Services / Configuration clé | Adressage (exemple) |
 | :--- | :--- | :--- | :--- |
 | **TP-Link Archer AX23** | Routeur principal & Wi-Fi 6 | Serveur DHCP avec réservations d'IP fixes (MAC ↔ IP), DNS pointé vers Pi-hole | `192.168.X.1` |
-| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure | Pi-hole (DNS), Tailscale (Subnet Router / Exit Node à la demande), services `systemd`, alertes `ntfy.sh` | `192.168.X.10` (ex.) |
+| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure | Pi-hole (DNS), Tailscale (Subnet Router / Exit Node à la demande), services `systemd`, alertes `ntfy.sh`, relais Wake-on-LAN | `192.168.X.10` (ex.) |
 | **Razer Blade (Kali Linux)** | Poste de lab & cybersécurité | Installation bare-metal Kali Linux, accès SSH par clés protégées par passphrase | `192.168.X.20` (ex.) |
-| **MacBook** | Poste de travail principal | Développement, SSH, gestion `tmux`, transfert des fichiers `.ovpn` vers Kali | `DHCP / Réservé` |
-| **iPhone** | Appareil mobile / Tests | Tests d'applications iOS, accès distant via Tailscale | `DHCP / Réservé` |
+| **MacBook** | Poste de travail & prise de notes | Développement, SSH, gestion `tmux`, notes/captures de lab (`~/Documents/htb`), transfert des fichiers `.ovpn` vers Kali | `DHCP / Réservé` |
+| **iPhone** | Appareil mobile / Tests | Tests d'applications iOS, accès distant via Tailscale | `DHCP` |
 | **PlayStation 5** | Console de jeu | Client réseau standard séparé du workflow de lab | `DHCP / Réservé` |
 
 *(Note : les adresses IP ci-dessus sont des exemples anonymisés. Aucune IP publique ni donnée d'identification réelle n'est exposée dans ce dépôt.)*
@@ -70,6 +71,44 @@ Pour simplifier le lancement des laboratoires Hack The Box, un script Bash autom
 
 - **Version anonymisée** : voir [`configs/kali/vpn-transfer-example.sh`](configs/kali/vpn-transfer-example.sh).
 - **Sécurité** : les fichiers `.ovpn` réels, identifiants et adresses IP privées sont exclus via `.gitignore`.
+
+### 3. Gestion d'alimentation à distance (Wake-on-LAN)
+La station Kali n'a pas besoin de rester allumée en permanence : elle peut être réveillée à la demande depuis le MacBook grâce au **Wake-on-LAN (WoL)** relayé par le Raspberry Pi (`kazi`) via Tailscale, puis remise en veille à distance une fois la session de lab terminée.
+
+---
+
+## Méthodologie de lab & prise de notes
+
+Les laboratoires et exercices (ex. Hack The Box) combinent l'exécution sur la station Kali Linux (`~/htb`) et la centralisation des notes et captures sur le MacBook (`~/Documents/htb`) :
+
+- **Exécution & sorties sur Kali (`~/htb`)** : organisation par dossiers (`machines`, `challenges`, `tools`, `vpn`) avec conservation des résultats d'énumération/reconnaissance (`nmap`, `gobuster`, `whatweb`, etc.) par cible ou lab[cite: 17, 18].
+- **Notes & captures sur MacBook (`~/Documents/htb`)** : structuration des fiches de révision et notes de lab par thème (`enumeration`, `gettingStarted`, `tools` comme `nmap`, `dig`, `host`, `dnsx`, `curl`/`jq`, `Netcat`, `shodan`, `Tmux`, ainsi que `notes_zsh.txt`) et des captures d'écran associées (`captures/`)[cite: 19].
+
+```text
+ ~/Documents/htb
+├── captures/
+│   ├── enumeration_map.png
+│   └── enumeration.png
+└── notes/
+    ├── modules/
+    │   ├── enumeration/
+    │   │   ├── notes_domain_information.txt
+    │   │   └── notes_footprint.txt
+    │   └── gettingStarted/
+    │       └── notes_premier_lab_01.txt
+    ├── notes_zsh.txt
+    └── tools/
+        ├── notes_curl_et_jq.txt
+        ├── notes_dig.txt
+        ├── notes_dnsx.txt
+        ├── notes_host.txt
+        ├── notes_Netcat.txt
+        ├── notes_nmap.txt
+        ├── notes_shodan.txt
+        └── notes_Tmux.txt
+```
+
+*(Note : les notes personnelles, captures de lab, sorties brutes, *flags* et fichiers `.ovpn` réels sont exclus du dépôt via `.gitignore`.)*
 
 ---
 
