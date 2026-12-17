@@ -19,7 +19,7 @@
 * **Usage côté client** : connexion avec `--accept-routes` pour atteindre les machines du LAN via `kazi`.
 
 ### Relais Wake-on-LAN (WoL)
-* **Rôle** : permet de réveiller la station Kali Linux (reliée en Ethernet) depuis l'extérieur ou depuis le MacBook sans la laisser allumée en permanence.
+* **Rôle** : connecté en **Wi-Fi**, `kazi` relaye les paquets magiques vers la station Kali Linux (reliée en Ethernet) afin de la réveiller à la demande depuis le MacBook ou à distance via Tailscale.
 * **Commande type** : envoi d'un paquet magique via `wakeonlan <MAC_KALI>` déclenché à distance par SSH.
 
 ### `systemd` & Alertes `ntfy.sh`

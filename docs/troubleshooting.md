@@ -24,10 +24,10 @@ Avant de creuser un incident précis, la fonction `tcheck` sur le MacBook permet
 
 * **Symptômes** : le paquet magique est envoyé sans erreur depuis `kazi`, mais le port SSH (22) reste fermé après le délai d'attente.
 * **Causes possibles et solutions** :
-  * Vérifier que l'option Wake-on-LAN est toujours activée dans le BIOS/UEFI et au niveau de l'interface réseau Linux.
-  * S'assurer que la machine est alimentée et connectée en **Ethernet (LAN)** plutôt qu'en Wi-Fi.
-  * Vérifier l'état de `kazi` (relais WoL) et la concordance de l'adresse MAC cible.
-
+  * Vérifier que l'option Wake-on-LAN est toujours activée dans le BIOS/UEFI et au niveau de l'interface réseau Linux sur Kali.
+  * S'assurer que la station Kali est alimentée et connectée en **Ethernet (LAN)** (contrairement à `kazi` qui est en Wi-Fi).
+  * Vérifier l'état de `kazi` (connexion Wi-Fi / Tailscale) et la concordance de l'adresse MAC cible.
+  
 ---
 
 ## 3. Accès distant au LAN impossible via Tailscale

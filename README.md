@@ -48,7 +48,7 @@ flowchart LR
 | Appareil | Rôle principal | Services / Configuration clé | Adressage (exemple) |
 | :--- | :--- | :--- | :--- |
 | **TP-Link Archer AX23** | Routeur principal & Wi-Fi 6 | Serveur DHCP avec réservations d'IP fixes (MAC ↔ IP), DNS pointé vers Pi-hole | `192.168.X.1` |
-| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure | Pi-hole (DNS), Tailscale (Subnet Router / Exit Node à la demande), services `systemd`, alertes `ntfy.sh`, relais Wake-on-LAN | `192.168.X.10` (ex.) |
+| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure | Pi-hole (DNS), Tailscale (Subnet Router / Exit Node à la demande), services `systemd`, alertes `ntfy.sh`, relais Wake-on-LAN (Wi-Fi) | `192.168.X.10` (ex.) |
 | **Razer Blade (Kali Linux)** | Poste de lab & cybersécurité | Installation bare-metal Kali Linux, accès SSH par clés protégées par passphrase | `192.168.X.20` (ex.) |
 | **MacBook** | Poste de travail & prise de notes | Développement, SSH, gestion `tmux`, notes/captures de lab (`~/Documents/htb`), transfert des fichiers `.ovpn` vers Kali | `DHCP / Réservé` |
 | **iPhone** | Appareil mobile / Tests | Tests d'applications iOS, accès distant via Tailscale | `DHCP` |

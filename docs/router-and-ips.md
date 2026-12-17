@@ -23,7 +23,7 @@ Les équipements critiques du lab reçoivent une **réservation DHCP** (associat
 | Équipement | Connexion | Adresse IP (exemple) | Adresse MAC (exemple) | Rôle / Justification de la réservation |
 | :--- | :--- | :--- | :--- | :--- |
 | **TP-Link Archer AX23** | Passerelle | `192.168.X.1` | `00:XX:XX:XX:XX:01` | Passerelle par défaut et serveur DHCP. |
-| **Raspberry Pi (`kazi`)** | LAN (Ethernet) | `192.168.X.10` | `00:XX:XX:XX:XX:10` | Serveur DNS (Pi-hole), Subnet Router Tailscale et relais WoL. |
+| **Raspberry Pi (`kazi`)** | Wi-Fi | `192.168.X.10` | `00:XX:XX:XX:XX:10` | Serveur DNS (Pi-hole), Subnet Router Tailscale et relais WoL. |
 | **Razer Blade (Kali Linux)** | LAN (Ethernet) | `192.168.X.20` | `00:XX:XX:XX:XX:20` | Cible WoL, transferts `.ovpn` (`scp`) et administration SSH. |
 | **MacBook** | Wi-Fi / LAN | `192.168.X.30` | `00:XX:XX:XX:XX:30` | IP source autorisée pour les connexions SSH vers la station Kali. |
 | **PlayStation 5** | Wi-Fi / LAN | `DHCP / Réservé` | — | Client de jeu standard. |
