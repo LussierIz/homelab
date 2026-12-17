@@ -1,0 +1,41 @@
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+*.env
+!*.example.env
+secrets*
+*secret*
+*token*
+*password*
+
+# Fichiers VPN de laboratoire (Hack The Box, etc.)
+*.ovpn
+*.conf.local
+
+# Clés SSH et certificats privés
+*.pem
+*.key
+*.pub
+id_rsa*
+id_ed25519*
+known_hosts
+
+# Fichiers de configuration réels (si tu gardes des copies locales)
+*.local
+*.private
+*.bak
+*.log
+
+# Fichiers système macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Éditeurs / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
