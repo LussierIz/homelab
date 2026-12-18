@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACTION="${1:-}"
+MODE="${2:-}"
+COOLDOWN="${COOLDOWN:-10}"
+SLOG="${SLOG:-/var/log/razer-ntfy-sleep.log}"
+NOW="$(date +%s)"
+
+STAMP="/tmp/razer_sleep_${ACTION}.stamp"
+if [ -f "$STAMP" ]; then
+  LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
+  [ $(( NOW - LAST )) -lt "$COOLDOWN" ] && exit 0
+fi
+echo "$NOW" > "$STAMP"
+
+case "$ACTION" in
+  pre)
+    TITLE="Razer - Veille"
+    MSG="Mise en veille ($MODE)"
+    TAGS="zzz"
+    ;;
+  post)
+    sleep 2
+    TITLE="Razer - En ligne"
+    MSG="Sortie de veille ($MODE)"
+    TAGS="white_check_mark"
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+
+echo "$(date -Iseconds) ACTION=${ACTION} MODE=${MODE}" >> "$SLOG"
+ssh -n -i /etc/ssh/ntfy/id_ed25519 \
+  -o UserKnownHostsFile=/etc/ssh/ntfy/known_hosts \
+  -o IdentitiesOnly=yes \
+  -o BatchMode=yes \
+  -o ConnectTimeout=5 \
+  kazi@<KAZI_LAN_IP> \
+  "/usr/local/bin/notify '${TITLE}' '${MSG}' 'default' '${TAGS}'" \
+  >> "$SLOG" 2>&1
+SLEEP_RC=$?
+echo "$(date -Iseconds) SLEEP_RC=${SLEEP_RC}" >> "$SLOG"

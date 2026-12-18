@@ -21,11 +21,12 @@ id_rsa*
 id_ed25519*
 known_hosts
 
-# Fichiers de configuration réels (si tu gardes des copies locales)
+# Fichiers de configuration réels, sauvegardes, stamps et logs
 *.local
 *.private
 *.bak
 *.log
+*.stamp
 
 # Fichiers système macOS
 .DS_Store
