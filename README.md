@@ -145,14 +145,14 @@ homelab/
 │   │       ├── lib/systemd/system-sleep/99-ntfy-razer
 │   │       └── usr/local/bin/razer-ssh-notify
 │   ├── router/
-│   │   └── dhcp-ip-plan.example.md    # Plan d'adressage anonymisé
+│   │   └── dhcp-ip-plan-example.md    # Plan d'adressage anonymisé
 │   ├── raspberry-pi/
 │   │   ├── systemd/
 │   │   │   └── alert-example.service  # Exemple d'unité systemd
 │   │   ├── scripts/
 │   │   │   └── notify-example.sh      # Script utilisant NTFY_URL en variable d'env
 │   │   └── env/
-│   │       └── alert.example.env      # Modèle .env sans secret
+│   │       └── alert-example.env      # Modèle .env sans secret
 │   └── kali/
 │       ├── ssh-hardening.example.conf # Exemple de configuration SSH sécurisée
 │       └── vpn-transfer-example.sh    # Script anonymisé de transfert .ovpn

@@ -1,0 +1,12 @@
+[Unit]
+Description=Example Home Lab Alert Service (ntfy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/homelab/alert.env
+ExecStart=/usr/local/bin/notify "homelab" "Example alert check passed"
+
+[Install]
+WantedBy=multi-user.target
