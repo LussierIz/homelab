@@ -1,0 +1,10 @@
+[Unit]
+Description=Exécute kazi-healthcheck toutes les heures
+
+[Timer]
+OnBootSec=5m
+OnUnitActiveSec=1h
+RandomizedDelaySec=2m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Notifier que le Razer est en ligne au démarrage
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh -n -i /home/<USER>/.ssh/id_ed25519 -o UserKnownHostsFile=/home/<USER>/.ssh/known_hosts -o BatchMode=yes -o ConnectTimeout=5 <USER>@<KAZI_LAN_IP> "/usr/local/bin/notify 'Razer - En ligne' 'Le Razer a démarré et est prêt.' 'default' 'rocket'"
+
+[Install]
+WantedBy=multi-user.target

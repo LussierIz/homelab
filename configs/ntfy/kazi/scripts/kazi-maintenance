@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+HOSTNAME="$(hostname)"
+LOG_FILE="/var/log/kazi-maintenance.log"
+TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
+export DEBIAN_FRONTEND=noninteractive
+
+ERRORS=0
+REPORT=""
+
+echo "[$TIMESTAMP] Début de la maintenance complète" >> "$LOG_FILE"
+
+# 1. Système et paquets APT (inclut Tailscale si installé via le dépôt officiel)
+if apt-get update >> "$LOG_FILE" 2>&1 \
+   && apt-get -y full-upgrade >> "$LOG_FILE" 2>&1 \
+   && apt-get -y autoremove --purge >> "$LOG_FILE" 2>&1 \
+   && apt-get -y autoclean >> "$LOG_FILE" 2>&1; then
+    REPORT+="- Système (APT) : OK\n"
+else
+    REPORT+="- Système (APT) : ERREUR\n"
+    ERRORS=1
+fi
+
+# 2. Tailscale (mise à jour explicite si la commande est disponible)
+if command -v tailscale >/dev/null 2>&1; then
+    if tailscale update --yes >> "$LOG_FILE" 2>&1; then
+        TS_VER="$(tailscale version 2>/dev/null | head -n 1 || echo 'OK')"
+        REPORT+="- Tailscale : OK ($TS_VER)\n"
+    else
+        REPORT+="- Tailscale : ERREUR (voir log)\n"
+        ERRORS=1
+    fi
+fi
+
+# 3. Pi-hole (moteur/interface + listes de blocage Gravity)
+if command -v pihole >/dev/null 2>&1; then
+    if pihole -up >> "$LOG_FILE" 2>&1 && pihole -g >> "$LOG_FILE" 2>&1; then
+        REPORT+="- Pi-hole : OK (app + listes)\n"
+    else
+        REPORT+="- Pi-hole : ERREUR (voir log)\n"
+        ERRORS=1
+    fi
+fi
+
+# 4. État général (disque, température CPU, redémarrage requis)
+DISK_USAGE="$(df -h / | awk 'NR==2 {print $5 " utilisé (" $4 " libre)"}')"
+TEMP="$(vcgencmd measure_temp 2>/dev/null | cut -d= -f2 || echo 'N/A')"
+
+REBOOT_MSG="Aucun redémarrage requis."
+PRIORITY="default"
+TAGS="white_check_mark,package"
+
+if [ -f /var/run/reboot-required ]; then
+    REBOOT_MSG="Redémarrage requis."
+    PRIORITY="high"
+    TAGS="warning,repeat"
+fi
+
+if [ "$ERRORS" -ne 0 ]; then
+    PRIORITY="high"
+    TAGS="rotating_light,warning"
+fi
+
+MESSAGE="$(printf "%bDisque / : %s\nCPU : %s\n%s" "$REPORT" "$DISK_USAGE" "$TEMP" "$REBOOT_MSG")"
+
+if [ "$ERRORS" -ne 0 ]; then
+    MESSAGE+="\nDétails : $LOG_FILE"
+fi
+
+/usr/local/bin/notify "$HOSTNAME — Maintenance" "$MESSAGE" "$PRIORITY" "$TAGS"
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] Maintenance terminée (erreurs=$ERRORS)" >> "$LOG_FILE"
+exit "$ERRORS"

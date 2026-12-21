@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+IDLE_LIMIT=1800
+STATE_FILE="/var/lib/razer-idle-sleep/away_since"
+
+mkdir -p "$(dirname "$STATE_FILE")"
+
+# 1. Ne jamais suspendre si une session SSH est active sur le port 22
+if ss -Htn state established '( sport = :22 or dport = :22 )' | grep -q .; then
+  rm -f "$STATE_FILE"
+  exit 0
+fi
+
+# 2. Démarrer le compteur d'absence
+now=$(date +%s)
+if [ ! -f "$STATE_FILE" ]; then
+  echo "$now" > "$STATE_FILE"
+  exit 0
+fi
+
+away_since=$(cat "$STATE_FILE" 2>/dev/null || echo "$now")
+elapsed=$((now - away_since))
+
+if [ "$elapsed" -ge "$IDLE_LIMIT" ]; then
+  rm -f "$STATE_FILE"
+  systemctl suspend
+fi

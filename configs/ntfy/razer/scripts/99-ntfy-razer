@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
+set -u
 ACTION="${1:-}"
 MODE="${2:-}"
-COOLDOWN="${COOLDOWN:-10}"
-SLOG="${SLOG:-/var/log/razer-ntfy-sleep.log}"
-NOW="$(date +%s)"
+LOG="/var/log/razer-sleep-notify.log"
 
+[ "$MODE" = "suspend" ] || [ "$MODE" = "hibernate" ] || exit 0
+
+COOLDOWN=45
 STAMP="/tmp/razer_sleep_${ACTION}.stamp"
+NOW="$(date +%s)"
 if [ -f "$STAMP" ]; then
   LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
   [ $(( NOW - LAST )) -lt "$COOLDOWN" ] && exit 0
@@ -31,14 +32,13 @@ case "$ACTION" in
     ;;
 esac
 
-echo "$(date -Iseconds) ACTION=${ACTION} MODE=${MODE}" >> "$SLOG"
+echo "$(date -Iseconds) ACTION=${ACTION} MODE=${MODE}" >> "$LOG"
 ssh -n -i /etc/ssh/ntfy/id_ed25519 \
   -o UserKnownHostsFile=/etc/ssh/ntfy/known_hosts \
   -o IdentitiesOnly=yes \
   -o BatchMode=yes \
   -o ConnectTimeout=5 \
-  kazi@<KAZI_LAN_IP> \
+  <USER>@<KAZI_LAN_IP> \
   "/usr/local/bin/notify '${TITLE}' '${MSG}' 'default' '${TAGS}'" \
-  >> "$SLOG" 2>&1
-SLEEP_RC=$?
-echo "$(date -Iseconds) SLEEP_RC=${SLEEP_RC}" >> "$SLOG"
+  >> "$LOG" 2>&1
+echo "$(date -Iseconds) SLEEP_RC=$?" >> "$LOG"

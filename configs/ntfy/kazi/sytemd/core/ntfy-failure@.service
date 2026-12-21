@@ -1,0 +1,6 @@
+[Unit]
+Description=Alerte ntfy en cas d'échec du service %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/notify "Kazi - Crash de service" "Le service %i s'est arrêté de façon inattendue." "high" "rotating_light"

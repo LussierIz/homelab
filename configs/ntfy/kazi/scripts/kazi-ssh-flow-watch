@@ -3,7 +3,7 @@ set -euo pipefail
 
 COOLDOWN=45
 WOL_FLAG="/tmp/kazi_wol_active"
-KAZI_IPS="$(hostname -I 2>/dev/null || true) <KAZI_LAN_IP> <KAZI_TS_IP>"
+KAZI_IPS="$(hostname -I 2>/dev/null || true) <KAZI_LAN_IP> <KAZI_TAILSCALE_IP>"
 declare -A LAST_SEEN
 
 is_kazi_ip() {
@@ -19,41 +19,52 @@ is_kazi_ip() {
 resolve_source() {
   local src_ip="$1"
   local ts_name=""
+
   if [[ "$src_ip" =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\. ]]; then
     if command -v tailscale >/dev/null 2>&1; then
-      ts_name="$(tailscale whois "$src_ip" 2>/dev/null | awk -F'[ ()]+' '/^Name:/ {print $2; exit}' || true)"
+      ts_name="$(tailscale whois "$src_ip" 2>/dev/null | awk -F'[ (]+' '/^Name:/ {print $2; exit}' || true)"
     fi
     if [ -n "$ts_name" ]; then
       printf '%s (%s)' "$src_ip" "$ts_name"
     else
       printf '%s (Tailscale)' "$src_ip"
     fi
-  elif [[ "$src_ip" =~ ^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; then
+  elif [[ "$src_ip" =~ ^192\.168\.|^10\.|^172\.(1[6-9]|2[0-9]|3[01])\. ]]; then
     printf '%s (LAN)' "$src_ip"
   else
     printf '%s (Externe)' "$src_ip"
   fi
 }
 
-tcpdump -l -n -i any 'tcp[tcpflags] & tcp-syn != 0 and dst port 22' 2>/dev/null \
-| while read -r line; do
+tcpdump -l -n -i any 'tcp[tcpflags] & tcp-syn != 0 and dst port 22' 2>/dev/null | while read -r line; do
+  # Exemple format tcpdump : IP <SRC_IP>.54123 > <DST_IP>.22: Flags [S]...
   src_raw="$(awk '{for(i=1;i<=NF;i++) if($i==">"){print $(i-1); break}}' <<<"$line")"
-  dst_raw="$(awk '{for(i=1;i<=NF;i++) if($i==">"){print $(i+1); break}}' <<<"$line")"
-  src_ip="${src_raw%.*}"
-  dst_ip="${dst_raw%:*}"
-  dst_ip="${dst_ip%.*}"
+  dst_raw="$(awk '{for(i=1;i<=NF;i++) if($i==">"){print $(i+1); break}}' <<<"$line" | sed 's/:$//')"
 
-  [ -z "$src_ip" ] && continue
+  src_ip="${src_raw%.*}"
+  dst_ip="${dst_raw%.*}"
+
+  [ -z "$src_ip" ] || [ -z "$dst_ip" ] && continue
+
+  # Uniquement les connexions SSH entrantes à destination de Kazi
+  is_kazi_ip "$dst_ip" || continue
+
+  # Ignore les connexions locales loopback ou venant de Kazi lui-même
+  [[ "$src_ip" == 127.* ]] && continue
   is_kazi_ip "$src_ip" && continue
 
   now="$(date +%s)"
-  prev="${LAST_SEEN[$dst_ip]:-0}"
+
+  # Ignore si un marqueur WoL / action récente (< 20s) est actif sur Kazi
   if [ -f "$WOL_FLAG" ]; then
-    flag_age=$(( now - $(stat -c %Y "$WOL_FLAG" 2>/dev/null || echo 0) ))
+    flag_mtime="$(stat -c %Y "$WOL_FLAG" 2>/dev/null || echo 0)"
+    flag_age=$(( now - flag_mtime ))
     if [ "$flag_age" -lt 20 ]; then
       continue
     fi
   fi
+
+  prev="${LAST_SEEN[$dst_ip]:-0}"
   if [ $(( now - prev )) -lt "$COOLDOWN" ]; then
     continue
   fi
@@ -61,10 +72,9 @@ tcpdump -l -n -i any 'tcp[tcpflags] & tcp-syn != 0 and dst port 22' 2>/dev/null 
 
   src_label="$(resolve_source "$src_ip")"
   ts_now="$(date '+%Y-%m-%d %H:%M:%S')"
-
-  case "$src_ip" in
-    <MAC_LAN_IP>|<RAZER_LAN_IP>) continue ;;
-  esac
+case "$src_ip" in
+  <IGNORED_LAN_IP>) continue ;;
+esac
 
   /usr/local/bin/notify \
     "Kazi - Flux SSH (port 22)" \
@@ -72,5 +82,5 @@ tcpdump -l -n -i any 'tcp[tcpflags] & tcp-syn != 0 and dst port 22' 2>/dev/null 
 Vers : kazi (${dst_ip})
 Heure : ${ts_now}" \
     "default" \
-    "lock"
+    "lock" &
 done

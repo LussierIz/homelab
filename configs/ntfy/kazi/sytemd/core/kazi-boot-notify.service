@@ -1,0 +1,11 @@
+[Unit]
+Description=Notification ntfy au démarrage de Kazi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/notify "Kazi - Démarrage" "Kazi est démarré et en ligne ($(hostname))." "default" "white_check_mark"
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ALERTS=()
+
+# Disque / >= 80%
+disk_pct="$(df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')"
+if [ "${disk_pct:-0}" -ge 80 ]; then
+  ALERTS+=("Disque / a ${disk_pct}% (>= 80%)")
+fi
+
+# Température CPU >= 75°C
+if command -v vcgencmd >/dev/null 2>&1; then
+  temp_c="$(vcgencmd measure_temp | sed -E "s/temp=([0-9]+(\.[0-9]+)?).*/\1/")"
+  if awk "BEGIN {exit !(${temp_c:-0} >= 75)}"; then
+    ALERTS+=("Température CPU élevée : ${temp_c}°C (>= 75°C)")
+  fi
+
+  throttled="$(vcgencmd get_throttled | cut -d= -f2)"
+  if [ "$throttled" != "0x0" ]; then
+    ALERTS+=("Throttling / sous-tension détecté (vcgencmd get_throttled=${throttled})")
+  fi
+fi
+
+# RAM disponible < 100 Mo
+avail_mb="$(awk '/MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo)"
+if [ "${avail_mb:-9999}" -lt 100 ]; then
+  ALERTS+=("RAM disponible faible : ${avail_mb} Mo (< 100 Mo)")
+fi
+
+# Swap utilisé >= 80%
+swap_info="$(awk '/SwapTotal:/ {t=$2} /SwapFree:/ {f=$2} END {if (t>0) printf "%d", ((t-f)*100)/t; else print 0}' /proc/meminfo)"
+if [ "${swap_info:-0}" -ge 80 ]; then
+  ALERTS+=("Swap utilisé à ${swap_info}% (>= 80%)")
+fi
+
+# OOM killer dans la dernière heure
+if journalctl --since "1 hour ago" --no-pager 2>/dev/null | grep -qiE "out of memory|oom-killer|killed process"; then
+  ALERTS+=("Événement OOM killer détecté dans la dernière heure")
+fi
+
+if [ "${#ALERTS[@]}" -gt 0 ]; then
+  msg="$(printf '• %s\n' "${ALERTS[@]}")"
+  /usr/local/bin/notify "Kazi - Alerte matérielle" "$msg" "high" "warning"
+fi

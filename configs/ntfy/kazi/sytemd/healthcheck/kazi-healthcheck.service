@@ -1,0 +1,6 @@
+[Unit]
+Description=Vérification matérielle périodique de Kazi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kazi-healthcheck

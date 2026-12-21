@@ -1,28 +1,61 @@
 # Pipeline de notifications `ntfy` (Architecture & Automatisations)
 
-Vitrine d'architecture illustrant la supervision, l'auto-réparation et la gestion d'état du home lab. Ce dépôt est documentaire (pas un installateur) et n'inclut aucun secret, token ni IP/Tailscale réel.
+Vitrine d'architecture illustrant la supervision, l'auto-réparation et la gestion d'état du home lab. Ce dépôt est documentaire (pas un installateur) et n'inclut aucun secret, token, adresse MAC ni IP/Tailscale réel.
+
+## Structure du dépôt
+```text
+configs/ntfy/
+├── kazi/
+│   ├── scripts/
+│   │   ├── kazi-healthcheck
+│   │   ├── kazi-maintenance
+│   │   ├── kazi-ssh-flow-watch
+│   │   └── notify
+│   └── systemd/
+│       ├── kazi-boot-notify.service
+│       ├── kazi-healthcheck.service
+│       ├── kazi-healthcheck.timer
+│       ├── kazi-maintenance.service
+│       ├── kazi-maintenance.timer
+│       ├── kazi-ssh-flow-watch.service
+│       └── ntfy-failure@.service
+└── razer/
+    ├── pam/
+    │   └── sshd.snippet
+    ├── scripts/
+    │   ├── 99-ntfy-razer
+    │   ├── razer-idle-sleep
+    │   └── razer-ssh-notify
+    └── systemd/
+        ├── razer-idle-sleep.service
+        ├── razer-idle-sleep.timer
+        └── razer-notify-boot.service
+```
+
+## Placeholders utilisés
+Les valeurs sensibles ou spécifiques à l'environnement sont remplacées par des placeholders :
+- `<USER>` : utilisateur local / SSH sur `kazi` et `razer`.
+- `<KAZI_LAN_IP>` / `<KAZI_TAILSCALE_IP>` : adresses IP LAN et Tailscale de `kazi`.
+- `<IGNORED_LAN_IP>` : IP LAN ignorée par le filtre SSH de `kazi-ssh-flow-watch`.
+- `<DEFAULT_TOPIC>` : topic `ntfy` par défaut utilisé en fallback si le fichier `topic.txt` est absent.
 
 ## Principes de conception
-- **100 % sortant** : `/usr/local/bin/notify` sur `kazi` est le seul point de publication ; `ntfy-listener` est retiré (aucune commande entrante via `ntfy`)[cite: 4].
-- **Séparation des rôles** : le MacBook n'émet plus d'alertes depuis ses fonctions `zsh` ; chaque hôte rapporte son état réel[cite: 3, 4].
-- **Filtrage anti-doublon** : `kazi-ssh-flow-watch` cible uniquement le trafic SSH vers `kazi`, tandis que la Razer gère ses propres hooks (`boot`, `suspend`, `resume`) via SSH non-interactif (`BatchMode=yes`)[cite: 3, 4].
+- **100 % sortant** : `/usr/local/bin/notify` sur `kazi` est le seul point de publication ; aucune commande entrante via `ntfy`.
+- **Séparation des rôles** : chaque hôte rapporte son état réel et centralise ses scripts par rôle (`scripts/`, `systemd/`, `pam/`).
+- **Relais & filtrage anti-doublon** : `kazi-ssh-flow-watch` cible uniquement le trafic SSH entrant vers `kazi`, tandis que la Razer centralise ses alertes via `/usr/local/bin/razer-ssh-notify`, `/usr/local/bin/99-ntfy-razer` et ses unités `systemd` (`razer-notify-boot.service`, `razer-idle-sleep.timer` / `razer-idle-sleep.service`) en SSH non-interactif (`BatchMode=yes`).
 
 ## Flux principaux
 ```text
 [Razer - Kali]
-  ├── razer-notify-boot.service ───────────┐
-  ├── 99-ntfy-razer (pre/post sleep) ──────┼──► SSH (BatchMode) ─► kazi (/usr/local/bin/notify) ─► ntfy.sh
-  └── razer-idle-sleep.timer (30m, SSH-safe)
-                                                                     ▲
-[kazi - Pi]                                                          │
-  ├── kazi-ssh-flow-watch.service (dst: kazi port 22) ──────────────┤
-  ├── ntfy-failure@.service (OnFailure: pihole-FTL, tailscaled) ───┼──► ntfy.sh
-  ├── kazi-boot-notify.service ──────────────────────────────────────┤
-  ├── kazi-healthcheck.timer (1h, seuils disque/CPU/RAM/OOM) ──────┤
-  └── kazi-maintenance.timer (dim. 04h00) ───────────────────────────┘
+  ├── razer-notify-boot.service ───────────────────┐
+  ├── razer-idle-sleep.timer ─► razer-idle-sleep ──┼──► SSH (BatchMode) ─► kazi (/usr/local/bin/notify) ─► ntfy.sh
+  ├── razer-ssh-notify (via pam/sshd.snippet) ─────┤                                                        ▲
+  └── 99-ntfy-razer (hook veille/reprise) ─────────┘                                                        │
+                                                                                                            │
+[kazi - Pi]                                                                                                 │
+  ├── kazi-ssh-flow-watch.service (dst: kazi port 22)   ────────────────────────────────────────────────────┤
+  ├── ntfy-failure@.service (OnFailure: pihole-FTL, tailscaled)    ─────────────────────────────────────────┼──► ntfy.sh
+  ├── kazi-boot-notify.service ─────────────────────────────────────────────────────────────────────────────┤
+  ├── kazi-healthcheck.timer (1h, seuils disque/CPU/RAM/OOM)     ───────────────────────────────────────────┤
+  └── kazi-maintenance.timer (dim. 04h00) ──────────────────────────────────────────────────────────────────┘
 ```
-
-## Périmètre des fichiers
-- `kazi/` : hub `notify`, watcher SSH (`kazi-ssh-flow-watch` + unité `systemd`), et référence des automatisations (`maintenance`, `healthcheck`, `boot-notify`, `ntfy-failure@`)[cite: 4].
-- `razer/` : hooks `systemd-sleep` (`99-ntfy-razer`), PAM (`sshd.snippet`, `razer-ssh-notify`), et référence des unités `boot` / `idle-sleep`[cite: 3].
-- **Limites connues** : rate-limit `HTTP/2 429` sur `ntfy.sh` en cas de rafales, logs `root` visibles via `sudo journalctl`, et suivi des rotations d'IP côté client.

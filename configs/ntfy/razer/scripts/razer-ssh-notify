@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -u
+LOG="/var/log/razer-ssh-notify.log"
+echo "$(date -Iseconds) PAM_TYPE=${PAM_TYPE:-} USER=${PAM_USER:-} RHOST=${PAM_RHOST:-}" >> "$LOG"
+[ "${PAM_TYPE:-}" = "open_session" ] || exit 0
+
+USER_NAME="${PAM_USER:-inconnu}"
+CLIENT_IP="${PAM_RHOST:-local}"
+COOLDOWN=45
+STAMP="/tmp/razer_ssh_${USER_NAME}_${CLIENT_IP//[^a-zA-Z0-9._-]/_}.stamp"
+NOW="$(date +%s)"
+
+if [ -f "$STAMP" ]; then
+  LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
+  [ $(( NOW - LAST )) -lt "$COOLDOWN" ] && exit 0
+fi
+echo "$NOW" > "$STAMP"
+
+TS="$(date +%H:%M:%S)"
+ssh -n -i /etc/ssh/ntfy/id_ed25519 \
+  -o UserKnownHostsFile=/etc/ssh/ntfy/known_hosts \
+  -o IdentitiesOnly=yes \
+  -o BatchMode=yes \
+  -o ConnectTimeout=5 \
+  <USER>@<KAZI_LAN_IP> \
+  "/usr/local/bin/notify 'Razer - SSH' 'Connexion de ${USER_NAME} depuis ${CLIENT_IP} à ${TS}' 'default' 'key'" \
+  >> "$LOG" 2>&1
+echo "$(date -Iseconds) SSH_RC=$?" >> "$LOG"

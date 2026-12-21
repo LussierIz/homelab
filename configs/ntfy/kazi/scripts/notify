@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TOPIC_FILE="/home/kazi/.config/ntfy/topic.txt"
+if [ -f "$TOPIC_FILE" ]; then
+  TOPIC="$(tr -d '[:space:]' < "$TOPIC_FILE")"
+  NTFY_URL="https://ntfy.sh/${TOPIC}"
+else
+  NTFY_URL="${NTFY_URL:-https://ntfy.sh/<DEFAULT_TOPIC>}"
+fi
+
+sanitize_header() {
+  printf '%s' "$1" | tr -d '\r\n' | LC_ALL=C tr -cd '\11\12\40-\176'
+}
+
+TITLE="$(sanitize_header "${1:-Kazi}")"
+MESSAGE="${2:-}"
+PRIORITY="$(sanitize_header "${3:-default}")"
+TAGS="$(sanitize_header "${4:-satellite}")"
+
+if [ -z "$MESSAGE" ]; then
+  echo "Usage: $0 <title> <message> [priority] [tags]" >&2
+  exit 1
+fi
+
+if ! curl -fsS \
+  -H "Title: ${TITLE}" \
+  -H "Priority: ${PRIORITY}" \
+  -H "Tags: ${TAGS}" \
+  -d "${MESSAGE}" \
+  "${NTFY_URL}" >/dev/null 2>>/var/log/kazi-notify.log; then
+  echo "$(date '+%F %T') FAILED title=${TITLE}" >> /var/log/kazi-notify.log 2>/dev/null || true
+  exit 1
+fi

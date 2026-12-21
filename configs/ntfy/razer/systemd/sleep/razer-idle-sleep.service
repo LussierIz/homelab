@@ -1,0 +1,6 @@
+[Unit]
+Description=Mise en veille du Razer après 30 min d'inactivité
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/razer-idle-sleep
