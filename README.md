@@ -138,7 +138,8 @@ homelab/
 │   └── workflows/
 │       └── ci.yml                     # Validation Bash (bash -n) et ShellCheck
 ├── assets/
-│   ├── homelab-architecture.png       # Schéma d'architecture global
+│   ├── diagrams/                      # Schéma d'architecture global
+│       ├── homelab-architecture.png
 │   └── ntfy/                          # Captures d'écran anonymisées des alertes ntfy
 │       ├── kazi-maintenance.png
 │       ├── kazi-ssh-flow.png
@@ -175,10 +176,14 @@ homelab/
 │   │           └── razer-notify-boot.service
 │   ├── pihole/
 │   │   └── README.md                  # Documentation Pi-hole & adlist StevenBlack
-│   ├── router/                        # Plan d'adressage anonymisé
+│   ├── router/ 
+│   │   └── dhcp-ip-plan-exemple.md    # Plan d'adressage anonymisé
 │   └── tailscale/
 │       └── README.md                  # Documentation Exit Node & Subnet Router
 ├── diagrams/                          # Diagrammes sources
+│   ├── homelab-topology.mmd
+│   ├── ntfy-pipeline.mmd
+│   └── README.md   
 ├── docs/
 │   ├── architecture.md                # Détails réseau, DNS et segmentation logique
 │   ├── endpoints.md                   # Rôles du MacBook, iPhone, PS5 et Kali
