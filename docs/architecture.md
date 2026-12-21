@@ -2,7 +2,7 @@
 
 Ce document décrit l'architecture logique du réseau local, la circulation des flux entre les équipements, le pipeline de notifications `ntfy`, le workflow d'automatisation et les choix techniques retenus pour sécuriser et administrer le home lab.
 
-![Architecture globale du home lab](../assets/homelab-architecture.png)
+![Architecture globale du home lab](/assets/diagrams/architecture_homelab.png)
 
 ---
 

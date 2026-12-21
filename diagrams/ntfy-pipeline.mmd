@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph Razer["Razer Blade (Kali Linux)"]
+        RBoot["razer-notify-boot.service"]
+        RSleepTimer["razer-idle-sleep.timer"] --> RSleep["razer-idle-sleep"]
+        RPam["razer-ssh-notify (pam/sshd.snippet)"]
+        RHook["99-ntfy-razer (system-sleep)"]
+    end
+
+    subgraph Kazi["Raspberry Pi (kazi)"]
+        KWatch["kazi-ssh-flow-watch.service (port 22)"]
+        KFail["ntfy-failure@.service (pihole-FTL, tailscaled)"]
+        KBoot["kazi-boot-notify.service"]
+        KHealth["kazi-healthcheck.timer (1h)"]
+        KMaint["kazi-maintenance.timer (dim. 04h00)"]
+        Notify["/usr/local/bin/notify (100% sortant)"]
+    end
+
+    RBoot -->|"SSH BatchMode (ed25519)"| Notify
+    RSleep -->|"SSH BatchMode (ed25519)"| Notify
+    RPam -->|"SSH BatchMode (ed25519)"| Notify
+    RHook -->|"SSH BatchMode (ed25519)"| Notify
+
+    KWatch --> Notify
+    KFail --> Notify
+    KBoot --> Notify
+    KHealth --> Notify
+    KMaint --> Notify
+
+    Notify -->|"HTTPS POST (<DEFAULT_TOPIC>)"| NTFY["ntfy.sh"]
+    NTFY -.->|"Push notification"| Client["iPhone / MacBook"]

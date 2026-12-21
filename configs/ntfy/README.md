@@ -42,7 +42,8 @@ Les valeurs sensibles ou spécifiques à l'environnement sont remplacées par de
 ## Principes de conception
 - **100 % sortant** : `/usr/local/bin/notify` sur `kazi` est le seul point de publication ; aucune commande entrante via `ntfy`.
 - **Séparation des rôles** : chaque hôte rapporte son état réel et centralise ses scripts par rôle (`scripts/`, `systemd/`, `pam/`).
-- **Relais & filtrage anti-doublon** : `kazi-ssh-flow-watch` cible uniquement le trafic SSH entrant vers `kazi`, tandis que la Razer centralise ses alertes via `/usr/local/bin/razer-ssh-notify`, `/usr/local/bin/99-ntfy-razer` et ses unités `systemd` (`razer-notify-boot.service`, `razer-idle-sleep.timer` / `razer-idle-sleep.service`) en SSH non-interactif (`BatchMode=yes`).
+- **Relais & filtrage anti-doublon** : `kazi-ssh-flow-watch` cible uniquement le trafic SSH entrant vers `kazi`, tandis que la Razer centralise ses alertes via `razer-ssh-notify` (`/usr/local/bin/`), `99-ntfy-razer` (`/lib/systemd/system-sleep/`) et ses unités `systemd` (`razer-notify-boot.service`, `razer-idle-sleep.timer` / `razer-idle-sleep.service`) en SSH non-interactif (`BatchMode=yes`).
+- **Hygiène & limites** : les fichiers locaux (`.env`, `topic.txt`, clés, `*.log`, `*.bak`, `*.stamp`) restent exclus via `.gitignore`, et des tests répétés peuvent déclencher un `HTTP/2 429` côté `ntfy.sh`.
 
 ## Flux principaux
 ```text
@@ -50,7 +51,7 @@ Les valeurs sensibles ou spécifiques à l'environnement sont remplacées par de
   ├── razer-notify-boot.service ───────────────────┐
   ├── razer-idle-sleep.timer ─► razer-idle-sleep ──┼──► SSH (BatchMode) ─► kazi (/usr/local/bin/notify) ─► ntfy.sh
   ├── razer-ssh-notify (via pam/sshd.snippet) ─────┤                                                        ▲
-  └── 99-ntfy-razer (hook veille/reprise) ─────────┘                                                        │
+  └── 99-ntfy-razer (system-sleep veille/reprise) ─┘                                                        │
                                                                                                             │
 [kazi - Pi]                                                                                                 │
   ├── kazi-ssh-flow-watch.service (dst: kazi port 22)   ────────────────────────────────────────────────────┤
