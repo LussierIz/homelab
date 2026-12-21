@@ -1,14 +1,14 @@
 # Architecture réseau et système du Home Lab
 
-Ce document décrit l'architecture logique du réseau local, la circulation des flux entre les équipements, le pipeline de notifications `ntfy`, le workflow d'automatisation et les choix techniques retenus pour sécuriser et administrer le home lab.
+Ce document décrit l'architecture logique du réseau local, la circulation des flux entre les équipements, le pipeline de notifications `ntfy`, le workflow d'automatisation et les choix techniques retenus pour administrer le home lab.
 
-![Architecture globale du home lab](/assets/diagrams/architecture_homelab.png)
+![Architecture globale du home lab](../assets/diagrams/architecture_homelab.png)
 
 ---
 
 ## 1. Vue d'ensemble logique
 
-L'infrastructure repose sur une séparation claire des rôles :
+L'infrastructure repose sur une séparation logique des rôles :
 
 - **Couche réseau (TP-Link Archer AX23)** : assure le routage vers Internet, la couverture Wi-Fi 6 et l'attribution des adresses IP locales (DHCP) avec des réservations statiques pour les équipements clés.
 - **Couche infrastructure (Raspberry Pi — `kazi`)** : centralise la résolution DNS (Pi-hole avec la liste `StevenBlack/hosts`), l'accès distant sécurisé (Tailscale en Subnet Router / Exit Node), l'exécution des services (`systemd`), le hub de notifications (`ntfy.sh` via `/usr/local/bin/notify`), la surveillance SSH (`kazi-ssh-flow-watch.service`), les vérifications périodiques (`kazi-healthcheck.timer`, `kazi-maintenance.timer`), la gestion d'échecs (`ntfy-failure@.service`) et le relais Wake-on-LAN (WoL).
@@ -68,12 +68,16 @@ flowchart TB
 
 ---
 
-## 4. Choix d'architecture et sécurité
+## 4. Choix d'architecture, sécurité et limites
 
 - **Aucun port ouvert sur Internet (Zero Port Forwarding)** : l'accès distant passe exclusivement par le réseau maillé chiffré Tailscale, ce qui réduit fortement la surface d'exposition du routeur.
-- **Pipeline `ntfy` 100 % sortant et centralisé** : `/usr/local/bin/notify` sur `kazi` est l'unique point de publication (aucune commande entrante via `ntfy`). Les scripts de `configs/ntfy/` utilisent des placeholders (`<USER>`, `<KAZI_LAN_IP>`, `<KAZI_TAILSCALE_IP>`, `<IGNORED_LAN_IP>`, `<DEFAULT_TOPIC>`).
-- **Séparation des secrets et de la configuration** : les variables sensibles (comme le topic `ntfy.sh`), clés SSH, fichiers `.ovpn`, sauvegardes (`.bak`), journaux (`.log`), fichiers de cooldown (`.stamp`) et sorties brutes de lab sont exclus du dépôt via `.gitignore` ou injectés localement.
-- **Cloisonnement et économie d'énergie** : Kali Linux tourne en bare-metal sur une machine dédiée, séparée du poste de travail quotidien et des clients personnels, et peut être réveillée ou mise en veille à distance selon les besoins.
+- **Pipeline `ntfy` 100 % sortant et centralisé** : `/usr/local/bin/notify` sur `kazi` est l'unique point de publication (aucune commande entrante via `ntfy`). Le topic `ntfy` n'est pas considéré comme une authentification suffisante à lui seul ; aucune donnée sensible, clé ou mot de passe n'est transmis.
+- **Précaution sur les fichiers sensibles** : `.gitignore` est utilisé comme une précaution contre l'ajout accidentel de fichiers locaux (`.env`, `.ovpn`, `.bak`, `.log`, `.stamp`), complétée par des vérifications avant commit.
+- **Séparation logique des rôles et économie d'énergie** : Kali Linux tourne en bare-metal sur une machine dédiée, séparée du poste de travail quotidien et des clients personnels, et peut être réveillée ou mise en veille à distance selon les besoins.
+- **Limites et récupération** :
+  - Pas de segmentation VLAN sur le routeur actuel et ACL Tailscale conservées par défaut.
+  - Si `kazi` est indisponible, la résolution DNS LAN, le relais WoL et les notifications centralisées sont interrompus (récupération via accès direct au routeur/console locale et redémarrage des services `systemd`).
+  - Les rafales de tests peuvent déclencher un `HTTP/2 429` côté `ntfy.sh` ; l'usage de fichiers `.stamp` limite les doublons.
 
 ---
 

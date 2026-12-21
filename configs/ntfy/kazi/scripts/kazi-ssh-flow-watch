@@ -72,8 +72,9 @@ tcpdump -l -n -i any 'tcp[tcpflags] & tcp-syn != 0 and dst port 22' 2>/dev/null 
 
   src_label="$(resolve_source "$src_ip")"
   ts_now="$(date '+%Y-%m-%d %H:%M:%S')"
+IGNORED_LAN_IP="${IGNORED_LAN_IP:-}"
 case "$src_ip" in
-  <IGNORED_LAN_IP>) continue ;;
+  ""|"$IGNORED_LAN_IP") continue ;;
 esac
 
   /usr/local/bin/notify \

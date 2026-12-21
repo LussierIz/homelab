@@ -24,7 +24,7 @@ Ce dépôt sert de vitrine technique : il présente l'architecture réelle, les 
 
 ## Architecture globale
 
-![Architecture globale du home lab](/assets/diagrams/architecture_homelab.png)
+![Architecture globale du home lab](./assets/diagrams/architecture_homelab.png)
 
 ```mermaid
 flowchart LR
@@ -108,11 +108,11 @@ flowchart LR
 
 | Maintenance (`kazi`) | Flux SSH (`kazi`) |
 | :---: | :---: |
-| ![Kazi Maintenance](/assets/ntfy/kazi_maintenance.png) | ![Kazi Flux SSH](/assets/ntfy/kazi_ssh.png) |
+| ![Kazi Maintenance](./assets/ntfy/kazi_maintenance.png) | ![Kazi Flux SSH](./assets/ntfy/kazi_ssh.png) |
 
 | Connexion SSH (`razer`) | Mise en veille (`razer`) | Reprise (`razer`) |
 | :---: | :---: | :---: |
-| ![Razer SSH](/assets/ntfy/razer_ssh.png) | ![Razer Veille](/assets/ntfy/razer_suspend.png) | ![Razer En ligne](/assets/ntfy/boot_razer.png) |
+| ![Razer SSH](./assets/ntfy/razer_ssh.png) | ![Razer Veille](./assets/ntfy/razer_suspend.png) | ![Razer En ligne](./assets/ntfy/boot_razer.png) |
 
 ---
 
@@ -132,7 +132,11 @@ Les laboratoires et exercices (ex. Hack The Box) combinent l'exécution sur la s
 ```text
 homelab/
 ├── README.md                          # Présentation générale et schéma d'architecture
-├── .gitignore                         # Exclusion des secrets, clés SSH, .env, .ovpn, .bak, .log, .stamp
+├── LICENSE                            # Licence MIT
+├── .gitignore                         # Précaution contre l'ajout accidentel de fichiers locaux
+├── .github/
+│   └── workflows/
+│       └── ci.yml                     # Validation Bash (bash -n) et ShellCheck
 ├── assets/
 │   ├── homelab-architecture.png       # Schéma d'architecture global
 │   └── ntfy/                          # Captures d'écran anonymisées des alertes ntfy
