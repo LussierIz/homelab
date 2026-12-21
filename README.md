@@ -1,4 +1,3 @@
-```markdown
 # Home Lab Infrastructure & Cybersecurity Environment
 
 Documentation complète de mon environnement de laboratoire personnel conçu pour l'administration système, le réseau, l'automatisation et l'apprentissage pratique en cybersécurité (strictement dans un cadre éducatif sur des plateformes autorisées comme Hack The Box).
@@ -6,13 +5,15 @@ Documentation complète de mon environnement de laboratoire personnel conçu pou
 ## Objectifs du projet
 
 - Centraliser le filtrage DNS et l'accès distant sécurisé au réseau local.
-- Automatiser les tâches d'administration et les alertes d'état des services.
+- Automatiser les tâches d'administration et les alertes d'état des services (100 % sortant).
 - Isoler et structurer une station dédiée aux laboratoires de cybersécurité et aux CTF.
 - Maintenir une documentation claire, reproductible et exempte de secrets.
 
 ---
 
 ## Architecture globale
+
+![Architecture globale du home lab](./assets/homelab-architecture.png)
 
 ```mermaid
 flowchart LR
@@ -51,38 +52,56 @@ flowchart LR
 | Appareil | Rôle principal | Services / Configuration clé | Adressage (exemple) |
 | :--- | :--- | :--- | :--- |
 | **TP-Link Archer AX23** | Routeur principal & Wi-Fi 6 | Serveur DHCP avec réservations d'IP fixes (MAC ↔ IP), DNS pointé vers Pi-hole | `192.168.X.1` |
-| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure & hub `ntfy` | Pi-hole (DNS), Tailscale (Subnet Router / Exit Node à la demande), services `systemd`, `notify`, `kazi-ssh-flow-watch.service` (`tcpdump` port 22 + filtrage IP), relais Wake-on-LAN (Wi-Fi) | `192.168.X.10` (ex.) |
-| **Razer Blade (Kali Linux)** | Poste de lab & cybersécurité | Installation bare-metal Kali Linux, accès SSH par clés protégées par passphrase, hooks `99-ntfy-razer` (veille/réveil) et `razer-ssh-notify` (`pam_exec`) | `192.168.X.20` (ex.) |
-| **MacBook** | Poste de travail & prise de notes | Développement, SSH, gestion `tmux`, notes/captures de lab (`~/Documents/htb`), transfert des fichiers `.ovpn` vers Kali | `DHCP / Réservé` |
+| **Raspberry Pi (`kazi`)** | Serveur d'infrastructure & hub `ntfy` | Pi-hole (DNS), Tailscale (Exit Node & Subnet Router), services `systemd`, `/usr/local/bin/notify`, `kazi-ssh-flow-watch`, `kazi-healthcheck.timer`, `kazi-maintenance.timer`, `ntfy-failure@.service` | `<KAZI_LAN_IP>` / `<KAZI_TAILSCALE_IP>` |
+| **Razer Blade (Kali Linux)** | Poste de lab & cybersécurité | Installation bare-metal Kali Linux, SSH par clés (`BatchMode=yes`), `razer-notify-boot.service`, `razer-idle-sleep.timer`, `99-ntfy-razer` (veille/réveil), `razer-ssh-notify` (`pam_exec`) | `192.0.2.X` (ex.) |
+| **MacBook** | Poste de travail & prise de notes | Développement, SSH, fonctions `zsh` (`functions/`), gestion `tmux`, notes/captures de lab (`~/Documents/htb`) | `DHCP / Réservé` |
 | **iPhone** | Appareil mobile / Tests | Tests d'applications iOS, accès distant via Tailscale | `DHCP` |
 | **PlayStation 5** | Console de jeu | Client réseau standard séparé du workflow de lab | `DHCP / Réservé` |
 
-*(Note : les adresses IP ci-dessus sont des exemples anonymisés. Aucune IP publique ni donnée d'identification réelle n'est exposée dans ce dépôt.)*
+*(Note : toutes les adresses IP et identifiants sont anonymisés ou remplacés par des placeholders. Aucune IP publique ni donnée personnelle réelle n'est exposée dans ce dépôt.)*
 
 ---
 
 ## Services & Automatisations
 
-### 1. Infrastructure & pipeline de notifications sur le Raspberry Pi (`kazi`)
-- **Filtrage DNS (Pi-hole)** : centralise la résolution DNS du réseau local et réduit le trafic publicitaire/tracking.
-- **Accès distant (Tailscale)** : réseau maillé basé sur WireGuard permettant l'accès sécurisé au LAN sans ouvrir de ports directement sur Internet.
-- **Supervision & Alertes (`systemd` + `ntfy.sh`)** :
-  - Point de publication unique via `/usr/local/bin/notify` (sanitisé avec `<NTFY_TOPIC>` dans le dépôt) pour éviter d'exposer le topic ou les identifiants sur les clients.
-  - Surveillance des flux SSH entrants (`kazi-ssh-flow-watch.service` / `kazi-ssh-flow-watch`) basée sur `tcpdump` (port `22`), avec exclusion des IP locales/connues (placeholders `<MAC_LAN_IP>`, `<RAZER_LAN_IP>`, `<KAZI_LAN_IP>`, `<KAZI_TS_IP>`) et cooldown.
-  - *Sécurité* : l'URL et le topic `ntfy.sh` ne sont jamais versionnés ; ils sont injectés via un fichier d'environnement local (`EnvironmentFile`) hors du dépôt.
+### 1. Pipeline de notifications `ntfy` (100 % sortant)
+- **Sur `kazi` (Raspberry Pi)** :
+  - Point de publication unique via `/usr/local/bin/notify` (aucune commande entrante via `ntfy`).
+  - `kazi-ssh-flow-watch.service` : surveille le trafic SSH entrant (port `22`) vers `kazi`, avec exclusion de l'IP connue (`<IGNORED_LAN_IP>`) et anti-doublon.
+  - `kazi-boot-notify.service` : alerte au démarrage du Pi.
+  - `kazi-healthcheck.timer` (1h) : vérification des seuils disque, CPU, RAM et OOM.
+  - `kazi-maintenance.timer` (dim. 04h00) : maintenance et mises à jour hebdomadaires (APT, Tailscale, Pi-hole).
+  - `ntfy-failure@.service` : alerte automatique `OnFailure` sur les services critiques (`pihole-FTL`, `tailscaled`).
+- **Sur `razer` (Kali Linux)** :
+  - Centralise ses alertes vers `kazi` en SSH non-interactif (`BatchMode=yes`, clé `ed25519`).
+  - `razer-notify-boot.service` & `razer-idle-sleep.timer` : alertes de démarrage et mise en veille automatique.
+  - `razer-ssh-notify` (via `pam/sshd.snippet`) & `99-ntfy-razer` : hooks PAM à l'ouverture de session SSH et hooks veille/reprise.
+- *Placeholders utilisés* : `<USER>`, `<KAZI_LAN_IP>`, `<KAZI_TAILSCALE_IP>`, `<IGNORED_LAN_IP>`, `<DEFAULT_TOPIC>`.
 
-### 2. Hooks système & alertes sur la station Razer (Kali)
-- **Veille / réveil (`99-ntfy-razer`)** : hook `systemd-sleep` (`pre`/`post` sur `suspend`) avec anti-rebond (`stamp` / cooldown) qui notifie `kazi` via SSH (`/etc/ssh/ntfy/id_ed25519`).
-- **Connexions SSH (`razer-ssh-notify` + `sshd.snippet`)** : hook `pam_exec` sur `open_session` avec cooldown qui transmet les événements de session vers `kazi`.
+### 2. Filtrage DNS (`configs/pihole/`)
+- **Pi-hole** : résolution DNS locale et blocage publicitaire/télémétrie pour le réseau.
+- **Adlist utilisée** : `https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts` (aucune règle regex ou exception personnalisée).
 
-### 3. Workflow de transfert VPN de lab (MacBook → Kali)
-Pour simplifier le lancement des laboratoires Hack The Box, un script Bash automatise le transfert sécurisé (`scp` via clés SSH) du fichier de configuration `.ovpn` depuis le poste principal vers la station Kali.
+### 3. Accès distant (`configs/tailscale/`)
+- **Tailscale** : réseau maillé WireGuard sans ouverture de ports sur le routeur.
+- **`kazi`** agit comme **Exit Node** et **Subnet Router** pour l'accès distant au LAN.
+- **Politique ACL** : configuration par défaut de Tailscale (aucune règle personnalisée).
 
-- **Version anonymisée** : voir [`configs/kali/vpn-transfer-example.sh`](configs/kali/vpn-transfer-example.sh).
-- **Sécurité** : les fichiers `.ovpn` réels, identifiants et adresses IP privées sont exclus via `.gitignore`.
+### 4. SSH & Fonctions shell (`functions/`)
+- **SSH** : configuration standard (port `22`), authentification par clés `ed25519` pour les scripts automatisés.
+- **Fonctions `zsh`** : utilitaires réseau et dev (`razer.zsh`, `rwol.zsh`, `send_ovpn.zsh`, `sleeprazer.zsh`, `tailscale_check.zsh`, `troubleshoot.zsh`, `dev.zsh`, `exitall.zsh`).
 
-### 4. Gestion d'alimentation à distance (Wake-on-LAN)
-La station Kali n'a pas besoin de rester allumée en permanence : elle peut être réveillée à la demande depuis le MacBook grâce au **Wake-on-LAN (WoL)** relayé par le Raspberry Pi (`kazi`) via Tailscale, puis remise en veille à distance une fois la session de lab terminée.
+---
+
+## Aperçu des notifications `ntfy` (anonymisées)
+
+| Maintenance (`kazi`) | Flux SSH (`kazi`) |
+| :---: | :---: |
+| ![Kazi Maintenance](./assets/ntfy/kazi-maintenance.png) | ![Kazi Flux SSH](./assets/ntfy/kazi-ssh-flow.png) |
+
+| Connexion SSH (`razer`) | Mise en veille (`razer`) | Reprise (`razer`) |
+| :---: | :---: | :---: |
+| ![Razer SSH](./assets/ntfy/razer-ssh.png) | ![Razer Veille](./assets/ntfy/razer-sleep.png) | ![Razer En ligne](./assets/ntfy/razer-boot.png) |
 
 ---
 
@@ -90,32 +109,8 @@ La station Kali n'a pas besoin de rester allumée en permanence : elle peut êtr
 
 Les laboratoires et exercices (ex. Hack The Box) combinent l'exécution sur la station Kali Linux (`~/htb`) et la centralisation des notes et captures sur le MacBook (`~/Documents/htb`) :
 
-- **Exécution & sorties sur Kali (`~/htb`)** : organisation par dossiers (`machines`, `challenges`, `tools`, `vpn`) avec conservation des résultats d'énumération/reconnaissance (`nmap`, `gobuster`, `whatweb`, etc.) par cible ou lab.
-- **Notes & captures sur MacBook (`~/Documents/htb`)** : structuration des fiches de révision et notes de lab par thème (`enumeration`, `gettingStarted`, `tools` comme `nmap`, `dig`, `host`, `dnsx`, `curl`/`jq`, `Netcat`, `shodan`, `Tmux`, ainsi que `notes_zsh.txt`) et des captures d'écran associées (`captures/`).
-
-```text
- ~/Documents/htb
-├── captures/
-│   ├── enumeration_map.png
-│   └── enumeration.png
-└── notes/
-    ├── modules/
-    │   ├── enumeration/
-    │   │   ├── notes_domain_information.txt
-    │   │   └── notes_footprint.txt
-    │   └── gettingStarted/
-    │       └── notes_premier_lab_01.txt
-    ├── notes_zsh.txt
-    └── tools/
-        ├── notes_curl_et_jq.txt
-        ├── notes_dig.txt
-        ├── notes_dnsx.txt
-        ├── notes_host.txt
-        ├── notes_Netcat.txt
-        ├── notes_nmap.txt
-        ├── notes_shodan.txt
-        └── notes_Tmux.txt
-```
+- **Exécution & sorties sur Kali (`~/htb`)** : organisation par dossiers (`machines`, `challenges`, `tools`, `vpn`) avec conservation des résultats d'énumération/reconnaissance (`nmap`, `gobuster`, `whatweb`, etc.).
+- **Notes & captures sur MacBook (`~/Documents/htb`)** : fiches structurées par thème (`enumeration`, `gettingStarted`, `tools`, `notes_zsh.txt`) et captures associées (`captures/`).
 
 *(Note : les notes personnelles, captures de lab, sorties brutes, *flags* et fichiers `.ovpn` réels sont exclus du dépôt via `.gitignore`.)*
 
@@ -127,55 +122,75 @@ Les laboratoires et exercices (ex. Hack The Box) combinent l'exécution sur la s
 homelab/
 ├── README.md                          # Présentation générale et schéma d'architecture
 ├── .gitignore                         # Exclusion des secrets, clés SSH, .env, .ovpn, .bak, .log, .stamp
-├── docs/
-│   ├── architecture.md                # Détails réseau, DNS et segmentation logique
-│   ├── router-and-ips.md              # Stratégie DHCP et réservations d'IP
-│   ├── raspberry-pi-kazi.md           # Configuration Pi-hole, Tailscale, systemd et ntfy
-│   ├── endpoints.md                   # Rôles du MacBook, iPhone, PS5 et Kali
-│   └── troubleshooting.md             # Journal des incidents résolus (dont HTTP/2 429 ntfy.sh)
+├── assets/
+│   ├── homelab-architecture.png       # Schéma d'architecture global
+│   └── ntfy/                          # Captures d'écran anonymisées des alertes ntfy
+│       ├── kazi-maintenance.png
+│       ├── kazi-ssh-flow.png
+│       ├── razer-boot.png
+│       ├── razer-sleep.png
+│       └── razer-ssh.png
 ├── configs/
 │   ├── ntfy/
+│   │   ├── README.md
 │   │   ├── kazi/
-│   │   │   ├── etc/systemd/system/kazi-ssh-flow-watch.service
-│   │   │   └── usr/local/bin/
-│   │   │       ├── kazi-ssh-flow-watch
-│   │   │       └── notify
+│   │   │   ├── scripts/
+│   │   │   │   ├── kazi-healthcheck
+│   │   │   │   ├── kazi-maintenance
+│   │   │   │   ├── kazi-ssh-flow-watch
+│   │   │   │   └── notify
+│   │   │   └── systemd/
+│   │   │       ├── kazi-boot-notify.service
+│   │   │       ├── kazi-healthcheck.service
+│   │   │       ├── kazi-healthcheck.timer
+│   │   │       ├── kazi-maintenance.service
+│   │   │       ├── kazi-maintenance.timer
+│   │   │       ├── kazi-ssh-flow-watch.service
+│   │   │       └── ntfy-failure@.service
 │   │   └── razer/
-│   │       ├── etc/pam.d/sshd.snippet
-│   │       ├── lib/systemd/system-sleep/99-ntfy-razer
-│   │       └── usr/local/bin/razer-ssh-notify
-│   ├── router/
-│   │   └── dhcp-ip-plan-example.md    # Plan d'adressage anonymisé
-│   ├── raspberry-pi/
-│   │   ├── systemd/
-│   │   │   └── alert-example.service  # Exemple d'unité systemd
-│   │   ├── scripts/
-│   │   │   └── notify-example.sh      # Script utilisant NTFY_URL en variable d'env
-│   │   └── env/
-│   │       └── alert-example.env      # Modèle .env sans secret
-│   └── kali/
-│       ├── ssh-hardening.example.conf # Exemple de configuration SSH sécurisée
-│       └── vpn-transfer-example.sh    # Script anonymisé de transfert .ovpn
+│   │       ├── pam/
+│   │       │   └── sshd.snippet
+│   │       ├── scripts/
+│   │       │   ├── 99-ntfy-razer
+│   │       │   ├── razer-idle-sleep
+│   │       │   └── razer-ssh-notify
+│   │       └── systemd/
+│   │           ├── razer-idle-sleep.service
+│   │           ├── razer-idle-sleep.timer
+│   │           └── razer-notify-boot.service
+│   ├── pihole/
+│   │   └── README.md                  # Documentation Pi-hole & adlist StevenBlack
+│   ├── router/                        # Plan d'adressage anonymisé
+│   └── tailscale/
+│       └── README.md                  # Documentation Exit Node & Subnet Router
 ├── diagrams/                          # Diagrammes sources
-└── assets/
-    └── homelab-diagram.png            # (Optionnel) Diagramme exporté (Excalidraw / Draw.io)
+├── docs/
+│   ├── architecture.md                # Détails réseau, DNS et segmentation logique
+│   ├── endpoints.md                   # Rôles du MacBook, iPhone, PS5 et Kali
+│   ├── raspberry-pi-kazi.md           # Configuration Pi-hole, Tailscale, systemd et ntfy
+│   ├── router-and-ips.md              # Stratégie DHCP et réservations d'IP
+│   └── troubleshooting.md             # Journal des incidents résolus (dont HTTP/2 429 ntfy.sh)
+└── functions/
+    ├── dev/
+    │   └── dev.zsh
+    ├── network/
+    │   ├── razer.zsh
+    │   ├── rwol.zsh
+    │   ├── send_ovpn.zsh
+    │   ├── sleeprazer.zsh
+    │   ├── tailscale_check.zsh
+    │   └── troubleshoot.zsh
+    └── shell/
+        └── exitall.zsh
 ```
-
----
-
-## Journal récent (validations & limites connues)
-
-- **Pipeline `ntfy` intégré et audité** : ajout des 6 fichiers sanitisés sous `configs/ntfy/` (scripts sans extension avec `#!/usr/bin/env bash`, validés avec `bash -n`) et mise à jour de `.gitignore` (`*.stamp`, `*.bak`, `*.log`).
-- **Rate limit `ntfy.sh` (`HTTP/2 429`)** : les tests répétés (cycles veille/réveil et connexions SSH rapprochées) peuvent épuiser le quota de messages (`r=0`, `retry-after`), bloquant temporairement les envois même si les hooks locaux s'exécutent sans erreur.
-- **Logs privilégiés** : les hooks exécutés par `root` peuvent ne pas être visibles sans `sudo` ou sans redirection explicite.
 
 ---
 
 ## Bonnes pratiques de sécurité appliquées
 
-- **Aucun secret en clair** : utilisation de variables d'environnement, de placeholders et de fichiers `.example` dans le dépôt.
-- **Accès SSH durci** : authentification par clés SSH protégées par passphrase et réservations d'IP locales.
-- **Exposition minimale** : accès distant géré via Tailscale (pas de port forwarding direct vers SSH sur le routeur).
+- **Aucun secret en clair** : utilisation de variables d'environnement, de placeholders (`<USER>`, `<KAZI_LAN_IP>`, `<KAZI_TAILSCALE_IP>`, `<IGNORED_LAN_IP>`, `<DEFAULT_TOPIC>`) et de captures d'écran anonymisées.
+- **Authentification SSH** : clés `ed25519` dédiées pour les automatisations (`BatchMode=yes`).
+- **Exposition minimale** : accès distant géré via Tailscale (aucune redirection de port vers SSH sur le routeur).
 - **Cloisonnement d'usage** : la station Kali est strictement dédiée aux laboratoires autorisés et aux exercices éducatifs.
 
 ---
@@ -183,4 +198,3 @@ homelab/
 ## Cadre légal et éthique
 
 Tous les outils, scripts et configurations liés à la cybersécurité dans ce dépôt sont utilisés exclusivement à des fins d'apprentissage personnel et sur des environnements de laboratoire autorisés (ex. Hack The Box).
-```
