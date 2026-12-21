@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  lint-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Bash syntax (bash -n)
+        run: |
+          set -e
+          for f in \
+            configs/ntfy/kazi/scripts/* \
+            configs/ntfy/razer/scripts/*; do
+            if [ -f "$f" ]; then
+              echo "Checking syntax: $f"
+              bash -n "$f"
+            fi
+          done
+
+      - name: Run ShellCheck (warnings as info)
+        uses: ludeeus/action-shellcheck@master
+        with:
+          scandir: "./configs/ntfy"
+          severity: error
+          additional_args: "-s bash"

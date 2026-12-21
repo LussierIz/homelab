@@ -1,13 +1,24 @@
 # Home Lab Infrastructure & Cybersecurity Environment
 
-Documentation complète de mon environnement de laboratoire personnel conçu pour l'administration système, le réseau, l'automatisation et l'apprentissage pratique en cybersécurité (strictement dans un cadre éducatif sur des plateformes autorisées comme Hack The Box).
+Documentation anonymisée de mon environnement de laboratoire personnel conçu pour l'administration Linux, le réseau, la supervision et l'apprentissage pratique en cybersécurité (strictement sur des environnements autorisés comme Hack The Box).
 
-## Objectifs du projet
+Ce dépôt sert de vitrine technique : il présente l'architecture réelle, les scripts d'automatisation et les retours d'expérience de dépannage, sans exposer de secrets, d'adresses IP réelles ni de clés privées.
 
-- Centraliser le filtrage DNS et l'accès distant sécurisé au réseau local.
-- Automatiser les tâches d'administration et les alertes d'état des services (100 % sortant).
-- Isoler et structurer une station dédiée aux laboratoires de cybersécurité et aux CTF.
-- Maintenir une documentation claire, reproductible et exempte de secrets.
+## Ce que ce projet démontre
+- **Administration & automatisation Linux** : unités et timers `systemd` (`healthcheck`, `maintenance`, `OnFailure`), hooks `pam_exec` et `systemd-sleep`, scripts Bash et fonctions `zsh`.
+- **Réseau & accès distant** : filtrage DNS centralisé (`Pi-hole`), accès maillé WireGuard (`Tailscale` en Exit Node et Subnet Router), réservations DHCP et relais Wake-on-LAN.
+- **Supervision 100 % sortante** : pipeline d'alertes centralisé vers `ntfy.sh` via un point de publication unique (`/usr/local/bin/notify`) et surveillance SSH (`tcpdump` + filtrage anti-doublon).
+- **Hygiène documentaire & sécurité** : anonymisation par placeholders, séparation des rôles entre machines, et journal de dépannage orienté causes racines.
+
+## Statut du projet
+- **Actif sur le lab** : Pi-hole (`StevenBlack/hosts`), Tailscale (`Exit Node` / `Subnet Router`), timers `kazi` (`healthcheck` toutes les 1 h, `maintenance` hebdomadaire le dimanche à 04h00), hooks `razer` (`boot`, `idle-sleep`, `system-sleep`, `pam_exec`) et relais Wake-on-LAN.
+- **Exemples anonymisés dans le dépôt** : scripts sous `configs/ntfy/`, plan d'adressage DHCP (`configs/router/`) et captures d'écran `ntfy` (`assets/ntfy/`).
+- **Évolutions envisagées** : stabilisation de l'identification des hôtes via Tailscale, éventuelle segmentation VLAN si un équipement compatible est ajouté, et meilleure gestion du rate limit `ntfy.sh`.
+
+## Navigation rapide
+- [Architecture détaillée](./docs/architecture.md) · [Raspberry Pi `kazi`](./docs/raspberry-pi-kazi.md) · [Endpoints](./docs/endpoints.md)
+- [Routeur & plan d'adressage](./docs/router-and-ips.md) · [Dépannage](./docs/troubleshooting.md)
+- [Pipeline `ntfy` & scripts](./configs/ntfy/README.md) · [Sources des diagrammes](./diagrams/README.md)
 
 ---
 
