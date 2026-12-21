@@ -1,6 +1,6 @@
 # Pipeline de notifications `ntfy` (Architecture & Automatisations)
 
-Vitrine d'architecture illustrant la supervision, l'auto-réparation et la gestion d'état du home lab. Ce dépôt est documentaire (pas un installateur) et n'inclut aucun secret, token, adresse MAC ni IP/Tailscale réel.
+Cette documentation présente l’architecture de supervision et de notifications du home lab, notamment la détection des incidents et leur signalement via ntfy.
 
 ## Structure du dépôt
 ```text
