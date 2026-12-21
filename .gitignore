@@ -1,13 +1,10 @@
 # Variables d'environnement et secrets
 .env
 .env.*
-!.env.example
 *.env
+!.env.example
 !*.example.env
-secrets*
-*secret*
-*token*
-*password*
+topic.txt
 
 # Fichiers VPN de laboratoire (Hack The Box, etc.)
 *.ovpn
@@ -20,6 +17,7 @@ secrets*
 id_rsa*
 id_ed25519*
 known_hosts
+authorized_keys
 
 # Fichiers de configuration réels, sauvegardes, stamps et logs
 *.local
