@@ -13,7 +13,7 @@ Documentation complète de mon environnement de laboratoire personnel conçu pou
 
 ## Architecture globale
 
-![Architecture globale du home lab](/assets/homelab-architecture.png)
+![Architecture globale du home lab](/assets/diagrams/architecture_homelab.png)
 
 ```mermaid
 flowchart LR
@@ -97,11 +97,11 @@ flowchart LR
 
 | Maintenance (`kazi`) | Flux SSH (`kazi`) |
 | :---: | :---: |
-| ![Kazi Maintenance](/assets/ntfy/kazi_maintenance.png) | ![Kazi Flux SSH](/assets/ntfy/kazi-ssh-flow.png) |
+| ![Kazi Maintenance](/assets/ntfy/kazi_maintenance.png) | ![Kazi Flux SSH](/assets/ntfy/kazi_ssh.png) |
 
 | Connexion SSH (`razer`) | Mise en veille (`razer`) | Reprise (`razer`) |
 | :---: | :---: | :---: |
-| ![Razer SSH](/assets/ntfy/razer-ssh.png) | ![Razer Veille](/assets/ntfy/razer-sleep.png) | ![Razer En ligne](/assets/ntfy/razer-boot.png) |
+| ![Razer SSH](/assets/ntfy/razer_ssh.png) | ![Razer Veille](/assets/ntfy/razer_suspend.png) | ![Razer En ligne](/assets/ntfy/boot_razer.png) |
 
 ---
 
